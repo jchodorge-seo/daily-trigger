@@ -1,4 +1,4 @@
 # daily-trigger
 
-A scheduled GitHub Actions job that starts a daily task on a remote host over SSH.
-The host, user and key are repository secrets; the key is limited to one forced command on the host.
+A scheduled GitHub Actions job that starts a daily task on a remote host over SSH and holds the session while it runs.
+The host, user, host key and SSH key are repository secrets.
