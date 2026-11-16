@@ -2,9 +2,15 @@ name: daily
 # Opens an SSH session to the host and holds it while the daily task runs there (the host stops everything when the session closes).
 on:
   schedule:
-    # GitHub sometimes skips a scheduled run: two catch-up slots, the host stops at once when the day is already done.
+    # Backup clock: the main trigger is a dispatch from the host's own scheduler; GitHub sometimes skips scheduled runs.
+    # The host stops at once when the day is already done.
     - cron: "15 4,6,9 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Run even if today's task already succeeded
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -26,7 +32,7 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           ssh -i ~/.ssh/id -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
-              "$USER_NAME@$HOST" vue-globale/start.sh ${{ github.event_name == 'workflow_dispatch' && 'force' || '' }}
+              "$USER_NAME@$HOST" vue-globale/start.sh ${{ inputs.force && 'force' || '' }}
       - name: Keep the schedule alive
         # GitHub disables schedules after 60 days without a commit: one small commit a month.
         if: always() && github.event_name == 'schedule'
