@@ -1,0 +1,35 @@
+name: weekly
+# Opens an SSH session to the host and holds it while the weekly task runs there (the host stops everything when the session closes).
+on:
+  schedule:
+    # Backup clock: the main trigger is a dispatch from the host's own scheduler on Mondays. The host decides whether the week is
+    # due and stops at once when the day is already done.
+    - cron: "35 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run even if the week is not due or the day is already done
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - name: Run
+        env:
+          KEY: ${{ secrets.SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.SSH_HOST }}
+          USER_NAME: ${{ secrets.SSH_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+              "$USER_NAME@$HOST" vue-globale/maillage/start.sh ${{ inputs.force && 'force' || '' }}
